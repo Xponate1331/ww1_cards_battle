@@ -4,89 +4,70 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>1918: Frontline Clash 3D</title>
-<script src="https://cloudflare.com"></script>
+<script src="https://unpkg.com"></script>
 <style>
-  :root {
-    --bg: #141614; --panel: #1e211d; --panel2: #282c26;
-    --border: #3e453b; --accent: #c89d54; --text: #e6e4dd; --muted: #989b92;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; user-select: none; }
-  body { background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
-  #gear-btn {
-    position: fixed; top: 12px; right: 12px; z-index: 1000; width: 38px; height: 38px; border-radius: 50%;
-    background: var(--panel2); border: 1px solid var(--border); color: var(--text); font-size: 20px; cursor: pointer;
-    display: flex; align-items: center; justify-content: center; transition: transform 0.2s, background 0.2s;
-  }
-  #gear-btn:hover { background: #363b33; transform: rotate(30deg); }
-  #settings-modal {
-    position: fixed; top: 58px; right: 12px; z-index: 999; width: 260px; background: var(--panel);
-    border: 1px solid var(--border); border-radius: 8px; padding: 14px; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.7);
-  }
-  #settings-modal h4 { color: var(--accent); margin-bottom: 10px; font-size: 14px; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
-  .set-row { margin-bottom: 10px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
-  .set-row select, .set-row input { background: var(--panel2); color: var(--text); border: 1px solid var(--border); padding: 3px 6px; border-radius: 4px; }
-  #menu-screen {
-    position: fixed; inset: 0; z-index: 500; background: radial-gradient(circle at top, #252922 0%, #111310 100%);
-    display: flex; flex-direction: column; padding: 16px; gap: 12px;
-  }
-  .menu-header { display: flex; justify-content: space-between; align-items: center; padding-right: 48px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-  .menu-title h1 { font-size: 22px; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; }
-  .menu-title p { font-size: 12px; color: var(--muted); }
-  #btn-battle {
-    background: linear-gradient(180deg, #d4a656 0%, #9e742d 100%); color: #14120e; font-weight: 800; font-size: 16px;
-    border: none; padding: 10px 32px; border-radius: 6px; cursor: pointer; letter-spacing: 1px; box-shadow: 0 4px 15px rgba(200,157,84,0.3);
-  }
-  #btn-battle:disabled { opacity: 0.4; cursor: not-allowed; }
-  .deck-bar { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .deck-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
-  .deck-actions button { background: var(--panel2); color: var(--text); border: 1px solid var(--border); padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; margin-left: 6px; }
-  #deck-slots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; min-height: 92px; }
-  .empty-slot { border: 1px dashed var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; }
-  .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; }
-  .filter-btn { background: var(--panel); color: var(--muted); border: 1px solid var(--border); padding: 5px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; }
-  .filter-btn.active { background: var(--accent); color: #14120e; font-weight: bold; border-color: var(--accent); }
-  #card-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; padding-right: 4px; align-content: start; }
-  .card-item { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 6px; cursor: pointer; position: relative; display: flex; flex-direction: column; }
-  .card-item:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .card-item.in-deck { border-color: #4caf50; background: #212e22; }
-  .card-cost { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; background: #2b6cb0; color: #fff; font-weight: bold; font-size: 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid #90cdf4; z-index: 2; }
-  .card-targets { position: absolute; top: 4px; right: 4px; font-size: 10px; background: rgba(0,0,0,0.65); padding: 2px 4px; border-radius: 3px; color: #ddd; }
-  .card-art { height: 46px; background: #191c18; border-radius: 4px; margin-bottom: 5px; display: flex; align-items: center; justify-content: center; }
-  .card-name { font-size: 11px; font-weight: bold; color: var(--text); line-height: 1.2; margin-bottom: 2px; }
-  .card-role { font-size: 10px; color: var(--accent); }
-  #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
-  #battle-ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: none; flex-direction: column; justify-content: space-between; }
-  #hud-top { display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 55px 10px 10px; background: linear-gradient(180deg, rgba(15,17,15,0.9) 0%, transparent 100%); }
-  .hud-box { background: rgba(25,28,24,0.88); border: 1px solid var(--border); padding: 5px 14px; border-radius: 6px; font-size: 13px; font-weight: bold; }
-  #double-badge { background: #b7791f; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 11px; display: none; margin-left: 6px; }
-  #hud-bottom { pointer-events: auto; background: linear-gradient(0deg, rgba(15,17,15,0.96) 65%, transparent 100%); padding: 10px 16px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .camera-hint { font-size: 11px; color: var(--muted); text-align: center; }
-  .supply-wrap { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 10px; }
-  .supply-bar-bg { flex: 1; height: 14px; background: #1c201c; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
-  #supply-fill { height: 100%; width: 50%; background: linear-gradient(90deg, #2b6cb0, #4299e1); }
-  #supply-text { font-weight: bold; font-size: 14px; color: #63b3ed; min-width: 65px; }
-  #hand-cards { display: flex; gap: 10px; align-items: flex-end; }
-  .hand-card { width: 115px; background: var(--panel2); border: 2px solid var(--border); border-radius: 6px; padding: 6px; cursor: pointer; position: relative; }
-  .hand-card.selected { border-color: var(--accent); transform: translateY(-10px); }
-  .hand-card.disabled { opacity: 0.45; cursor: not-allowed; }
-  .next-card-box { width: 72px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 5px; text-align: center; font-size: 10px; color: var(--muted); }
-  #end-modal { position: fixed; inset: 0; z-index: 800; background: rgba(0,0,0,0.82); display: none; align-items: center; justify-content: center; }
-  .end-box { background: var(--panel); border: 2px solid var(--accent); border-radius: 10px; padding: 28px 40px; text-align: center; }
-  .end-box h2 { font-size: 26px; margin-bottom: 10px; color: var(--accent); }
-  .end-box button { margin-top: 16px; background: var(--accent); color: #111; border: none; padding: 10px 24px; font-weight: bold; border-radius: 6px; cursor: pointer; }
+  :root { --bg:#141614; --panel:#1e211d; --panel2:#282c26; --border:#3e453b; --accent:#c89d54; --text:#e6e4dd; --muted:#989b92; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:Segoe UI,Roboto,sans-serif; user-select:none; }
+  body { background:var(--bg); color:var(--text); overflow:hidden; height:100vh; display:flex; flex-direction:column; }
+  #gear-btn { position:fixed; top:12px; right:12px; z-index:1000; width:38px; height:38px; border-radius:50%; background:var(--panel2); border:1px solid var(--border); color:var(--text); font-size:20px; cursor:pointer; }
+  #settings-modal { position:fixed; top:58px; right:12px; z-index:999; width:260px; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:14px; display:none; }
+  .set-row { margin-top:10px; font-size:13px; display:flex; justify-content:space-between; align-items:center; }
+  .set-row select { background:var(--panel2); color:var(--text); border:1px solid var(--border); padding:3px 6px; border-radius:4px; }
+  #menu-screen { position:fixed; inset:0; z-index:500; background:radial-gradient(circle at top,#252922 0%,#111310 100%); display:flex; flex-direction:column; padding:16px; gap:12px; }
+  .menu-header { display:flex; justify-content:space-between; align-items:center; padding-right:48px; border-bottom:1px solid var(--border); padding-bottom:10px; }
+  .menu-title h1 { font-size:22px; color:var(--accent); text-transform:uppercase; }
+  .menu-title p { font-size:12px; color:var(--muted); }
+  #btn-battle { background:linear-gradient(180deg,#d4a656 0%,#9e742d 100%); color:#14120e; font-weight:800; font-size:16px; border:none; padding:10px 32px; border-radius:6px; cursor:pointer; }
+  #btn-battle:disabled { opacity:0.4; cursor:not-allowed; }
+  .deck-bar { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .deck-top { display:flex; justify-content:space-between; align-items:center; font-size:13px; }
+  .deck-actions button { background:var(--panel2); color:var(--text); border:1px solid var(--border); padding:4px 10px; border-radius:4px; font-size:12px; cursor:pointer; margin-left:6px; }
+  #deck-slots { display:grid; grid-template-columns:repeat(8,1fr); gap:8px; min-height:88px; }
+  .empty-slot { border:1px dashed var(--border); border-radius:6px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:11px; }
+  .filter-bar { display:flex; gap:6px; flex-wrap:wrap; }
+  .filter-btn { background:var(--panel); color:var(--muted); border:1px solid var(--border); padding:5px 12px; border-radius:4px; font-size:12px; cursor:pointer; }
+  .filter-btn.active { background:var(--accent); color:#14120e; font-weight:bold; }
+  #card-grid { flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(135px,1fr)); gap:8px; align-content:start; }
+  .card-item { background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:6px; cursor:pointer; position:relative; display:flex; flex-direction:column; }
+  .card-item.in-deck { border-color:#4caf50; background:#212e22; }
+  .card-cost { position:absolute; top:4px; left:4px; width:22px; height:22px; background:#2b6cb0; color:#fff; font-weight:bold; font-size:12px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .card-targets { position:absolute; top:4px; right:4px; font-size:10px; background:rgba(0,0,0,0.65); padding:2px 4px; border-radius:3px; color:#ddd; }
+  .card-art { height:44px; background:#191c18; border-radius:4px; margin-bottom:5px; display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .card-name { font-size:11px; font-weight:bold; color:var(--text); line-height:1.2; margin-bottom:2px; }
+  .card-role { font-size:10px; color:var(--accent); }
+  #canvas-wrap { position:fixed; inset:0; z-index:1; }
+  #battle-ui { position:fixed; inset:0; z-index:10; pointer-events:none; display:none; flex-direction:column; justify-content:space-between; }
+  #hud-top { display:flex; justify-content:center; align-items:center; gap:14px; flex-wrap:wrap; padding:10px 55px 10px 10px; background:linear-gradient(180deg,rgba(15,17,15,0.9) 0%,transparent 100%); }
+  .hud-box { background:rgba(25,28,24,0.9); border:1px solid var(--border); padding:5px 14px; border-radius:6px; font-size:13px; font-weight:bold; }
+  #double-badge { background:#b7791f; color:#fff; padding:2px 7px; border-radius:4px; font-size:11px; display:none; margin-left:6px; }
+  #hud-bottom { pointer-events:auto; background:linear-gradient(0deg,rgba(15,17,15,0.96) 65%,transparent 100%); padding:10px 16px 14px; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .camera-hint { font-size:11px; color:var(--muted); text-align:center; }
+  .supply-wrap { width:100%; max-width:560px; display:flex; align-items:center; gap:10px; }
+  .supply-bar-bg { flex:1; height:14px; background:#1c201c; border:1px solid var(--border); border-radius:7px; overflow:hidden; }
+  #supply-fill { height:100%; width:50%; background:linear-gradient(90deg,#2b6cb0,#4299e1); }
+  #supply-text { font-weight:bold; font-size:14px; color:#63b3ed; min-width:65px; }
+  #hand-cards { display:flex; gap:10px; align-items:flex-end; }
+  .hand-card { width:115px; background:var(--panel2); border:2px solid var(--border); border-radius:6px; padding:6px; cursor:pointer; position:relative; }
+  .hand-card.selected { border-color:var(--accent); transform:translateY(-10px); }
+  .hand-card.disabled { opacity:0.45; cursor:not-allowed; }
+  .next-card-box { width:72px; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:5px; text-align:center; font-size:10px; color:var(--muted); }
+  #end-modal { position:fixed; inset:0; z-index:800; background:rgba(0,0,0,0.85); display:none; align-items:center; justify-content:center; }
+  .end-box { background:var(--panel); border:2px solid var(--accent); border-radius:10px; padding:28px 40px; text-align:center; }
+  .end-box h2 { font-size:26px; margin-bottom:10px; color:var(--accent); }
+  .end-box button { margin-top:16px; background:var(--accent); color:#111; border:none; padding:10px 24px; font-weight:bold; border-radius:6px; cursor:pointer; }
 </style>
 </head>
 <body>
 <button id="gear-btn" title="Настройки">&#9881;</button>
 <div id="settings-modal">
-  <h4>Настройки боя</h4>
+  <h4 style="color:#c89d54">Настройки боя</h4>
   <div class="set-row"><span>Погода:</span><select id="set-weather"><option value="clear">Ясно</option><option value="rain">Ливень</option><option value="fog">Туман</option><option value="snow">Снег</option></select></div>
-  <div class="set-row"><span>Сложность ИИ:</span><select id="set-ai"><option value="normal">Обычный</option><option value="hard" selected>Тактик (контр-игра)</option></select></div>
+  <div class="set-row"><span>Сложность ИИ:</span><select id="set-ai"><option value="normal">Обычный</option><option value="hard" selected>Тактик</option></select></div>
   <div class="set-row"><span>Звук:</span><input type="checkbox" id="set-sound" checked></div>
 </div>
 <div id="menu-screen">
   <div class="menu-header">
-    <div class="menu-title"><h1>1918: Frontline Clash 3D</h1><p>Тактический симулятор ПМВ • Широкий 3D-фронт • 60 исторических карт</p></div>
+    <div class="menu-title"><h1>1918: Frontline Clash 3D</h1><p>Тактический симулятор ПМВ • Широкий 3D-фронт • 60 карт</p></div>
     <button id="btn-battle" onclick="startBattle()">В БОЙ (8/8)</button>
   </div>
   <div class="deck-bar">
@@ -113,22 +94,11 @@
   </div>
   <div id="hud-bottom">
     <div class="camera-hint">Камера: [A/D] или [Стрелки] панорама фронта • Колёсико: зум • Клик по карте → клик на поле</div>
-    <div class="supply-wrap">
-      <div id="supply-text">5.0 / 10</div>
-      <div class="supply-bar-bg"><div id="supply-fill"></div></div>
-    </div>
+    <div class="supply-wrap"><div id="supply-text">5.0 / 10</div><div class="supply-bar-bg"><div id="supply-fill"></div></div></div>
     <div id="hand-cards"></div>
   </div>
 </div>
-
-<div id="end-modal">
-  <div class="end-box">
-    <h2 id="end-title">ПОБЕДА</h2>
-    <p id="end-desc">Вражеский штаб разрушен.</p>
-    <button onclick="returnToMenu()">В штаб</button>
-  </div>
-</div>
-
+<div id="end-modal"><div class="end-box"><h2 id="end-title">ПОБЕДА</h2><p id="end-desc"></p><button onclick="returnToMenu()">В штаб</button></div></div>
 <script>
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playSound(type) {
@@ -137,22 +107,13 @@ function playSound(type) {
   const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
   osc.connect(gain); gain.connect(audioCtx.destination);
   const now = audioCtx.currentTime;
-  if (type === 'shot') {
-    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(40, now + 0.08);
-    gain.gain.setValueAtTime(0.04, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-    osc.start(now); osc.stop(now + 0.08);
-  } else {
-    osc.type = 'triangle'; osc.frequency.setValueAtTime(90, now); osc.frequency.exponentialRampToValueAtTime(22, now + 0.35);
-    gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-    osc.start(now); osc.stop(now + 0.35);
-  }
+  if (type === 'shot') { osc.type='sawtooth'; osc.frequency.setValueAtTime(160,now); osc.frequency.exponentialRampToValueAtTime(40,now+0.08); gain.gain.setValueAtTime(0.04,now); gain.gain.exponentialRampToValueAtTime(0.001,now+0.08); osc.start(now); osc.stop(now+0.08); }
+else { osc.type='triangle'; osc.frequency.setValueAtTime(90,now); osc.frequency.exponentialRampToValueAtTime(22,now+0.35); gain.gain.setValueAtTime(0.14,now); gain.gain.exponentialRampToValueAtTime(0.001,now+0.35); osc.start(now); osc.stop(now+0.35); }
 }
-
-const CARDS = new Array();
+const CARDS = [];
 function addCard(id, name, cat, sub, cost, hp, dmg, range, speed, rof, count, targets, role) {
-  CARDS.push({ id, name, cat, sub, cost, hp, dmg, range, speed, rof, count, targets, role });
+CARDS.push({ id, name, cat, sub, cost, hp, dmg, range, speed, rof, count, targets, role });
 }
-
 addCard('inf_rifle','Стрелковый взвод','infantry','soldier',2,110,18,12,3.2,1.1,4,'земля','Базовая пехота');
 addCard('inf_storm','Штурмовики Stosstruppen','infantry','soldier',4,175,34,9,4.1,0.9,3,'земля','Быстрый прорыв');
 addCard('inf_mg','Пулемётный расчёт Максим','infantry','mg_team',4,210,16,17,2.2,0.28,1,'земля','Подавление пехоты');
@@ -167,7 +128,6 @@ addCard('inf_col','Колониальные стрелки','infantry','soldier'
 addCard('inf_mar','Морская пехота','infantry','soldier',4,180,28,13,3.2,1.0,3,'земля','Универсальный бой');
 addCard('inf_alp','Альпийские стрелки','infantry','soldier',3,145,25,15,3.3,1.1,3,'земля','Точный огонь');
 addCard('inf_mil','Ополчение резерва','infantry','soldier',1,75,13,11,3.1,1.2,4,'земля','Дешёвое прикрытие');
-
 addCard('tnk_ft17','Лёгкий танк Renault FT','armor','tank_light',4,520,46,14,3.4,1.3,1,'земля','Поддержка пехоты');
 addCard('tnk_mkv','Тяжёлый танк Mark V','armor','tank_heavy',7,1350,85,15,2.0,1.7,1,'земля','Штурмовой таран');
 addCard('tnk_a7v','Штурмовой танк A7V','armor','tank_heavy',8,1550,95,15,1.9,1.8,1,'земля','Тяжёлая крепость');
@@ -180,7 +140,6 @@ addCard('tnk_mk4','Танк Mark IV Самка','armor','tank_heavy',6,1100,32,1
 addCard('tnk_ehr','Броневик Ehrhardt','armor','armored_car',4,430,30,16,4.8,0.4,1,'земля','Тяжёлый броневик');
 addCard('tnk_lancia','Броневик Lancia 1ZM','armor','armored_car',3,320,24,15,5.4,0.38,1,'земля','Разведка боем');
 addCard('tnk_k','Сверхтяжёлый K-Wagen','armor','tank_heavy',9,2100,120,16,1.4,2.1,1,'земля','Сухопутный дредноут');
-
 addCard('art_75_mob','Полевая 75-мм пушка колёсн.','artillery','art_mobile',4,260,75,26,2.1,2.5,1,'земля','Едет в бой, фугасы');
 addCard('art_76_mob','Трёхдюймовка колёсн.','artillery','art_mobile',4,250,72,26,2.2,2.4,1,'земля','Мобильный артогонь');
 addCard('art_105_mob','Гаубица 105-мм колёсн.','artillery','art_mobile',5,310,105,29,1.8,3.0,1,'земля','Тяжёлый колёсный залп');
@@ -193,7 +152,6 @@ addCard('pto_37_stat','Позиция ПТО 37-мм в мешках','artillery
 addCard('pto_77_stat','Тяжёлое ПТО 77-мм в мешках','artillery','pto_static',5,620,195,27,0,2.2,1,'техника+','Убийца Mark V и A7V');
 addCard('art_how_stat','Гаубичный редут в мешках','artillery','art_static',5,600,115,32,0,2.8,1,'земля','Укреплённая гаубица');
 addCard('art_inf_mob','Пехотная пушка 37-мм колёсн.','artillery','art_mobile',3,210,48,21,2.6,1.7,1,'земля','Сопровождение пехоты');
-
 addCard('def_pvo_stat','Зенитная батарея ПВО','defense','aa_static',3,460,68,32,0,0.9,1,'ТОЛЬКО ВОЗДУХ','Защита неба');
 addCard('def_pvo_heavy','Тяжёлое ПВО 76-мм','defense','aa_static',4,580,110,36,0,1.3,1,'ТОЛЬКО ВОЗДУХ','Против дирижаблей');
 addCard('def_pvo_mob','Зенитный грузовик ПВО','defense','aa_mobile',3,280,55,28,3.5,0.8,1,'ТОЛЬКО ВОЗДУХ','Мобильное ПВО');
@@ -206,7 +164,6 @@ addCard('def_wire','Колючая проволока','defense','mine_ap',1,140
 addCard('def_sandbag','Бруствер с пулемётом','defense','bunker_mg',4,680,22,21,0,0.28,1,'земля','Усиленная точка');
 addCard('def_quad_aa','Счетверённый зенитный Максим','defense','aa_static',3,420,42,29,0,0.35,1,'ТОЛЬКО ВОЗДУХ','Шквал по самолётам');
 addCard('def_pillbox','Малый бронеколпак','defense','bunker_mg',4,760,20,20,0,0.28,1,'земля','Стойкий ДОТ');
-
 addCard('air_fokker','Истребитель Fokker Dr.I','air','fighter',3,210,55,18,7.5,0.6,1,'ТОЛЬКО ВОЗДУХ','Перехватчик');
 addCard('air_spad','Истребитель SPAD XIII','air','fighter',3,230,60,19,7.8,0.6,1,'ТОЛЬКО ВОЗДУХ','Быстрый перехват');
 addCard('air_sopwith','Истребитель Sopwith Camel','air','fighter',3,220,58,18,7.6,0.58,1,'ТОЛЬКО ВОЗДУХ','Воздушный бой');
@@ -217,18 +174,20 @@ addCard('air_salmson','Штурмовик Salmson 2','air','attacker',5,350,44,1
 addCard('air_zepp','Дирижабль Zeppelin LZ','air','zeppelin',7,1650,190,14,2.3,2.6,1,'здания/толпа','Живучий, низкая точность');
 addCard('air_schutte','Дирижабль Schutte-Lanz','air','zeppelin',6,1400,165,14,2.5,2.5,1,'здания/толпа','Тяжёлый бомбардировщик');
 addCard('air_r34','Дирижабль R34 Стратосферный','air','zeppelin',8,1950,220,15,2.1,2.8,1,'здания/толпа','Огромный запас ХП');
-
-function getCardSVG(c) {
-let shape = '';
-if (c.sub==='soldier'||c.sub==='cavalry') shape='<circle cx="32" cy="14" r="5" fill="#9fb094"/><path d="M22 36 L26 20 L38 20 L42 36 Z" fill="#6b7c5e"/><line x1="36" y1="24" x2="52" y2="14" stroke="#d4c5a9" stroke-width="2.5"/>';
-else if (c.sub==='mg_team') shape='<rect x="14" y="28" width="36" height="8" rx="3" fill="#8c7853"/><circle cx="24" cy="22" r="4" fill="#9fb094"/><line x1="28" y1="22" x2="50" y2="22" stroke="#a0aec0" stroke-width="3"/>';
-else if (c.sub.startsWith('tank')||c.sub==='armored_car') shape='<polygon points="14,32 22,18 46,18 52,32 44,38 20,38" fill="#5c6b54" stroke="#a0aec0" stroke-width="1.5"/><rect x="28" y="13" width="12" height="6" fill="#4a5568"/><line x1="40" y1="16" x2="54" y2="16" stroke="#cbd5e0" stroke-width="2.5"/>';
-else if (c.sub.endsWith('_mobile')) shape='<line x1="16" y1="30" x2="48" y2="18" stroke="#cbd5e0" stroke-width="3.5"/><circle cx="30" cy="30" r="7" fill="none" stroke="#a07855" stroke-width="2.5"/><line x1="12" y1="34" x2="28" y2="30" stroke="#a07855" stroke-width="2.5"/>';
-else if (c.sub.endsWith('_static')||c.sub==='bunker_mg') shape='';
-else if (c.sub.startsWith('mine')) shape='';
-else if (c.sub==='zeppelin') shape='';
-else shape='';
-return '' + shape + '';
+function getIcon(c) {
+const m = { soldier:'🪖', mg_team:'🔫', cavalry:'🐎', tank_light:'🚜', tank_heavy:'🛡️', armored_car:'🚙', art_mobile:'⚙️', art_static:'🧱', pto_mobile:'🎯', pto_static:'💥', aa_static:'📡', aa_mobile:'🚛', bunker_mg:'🏰', mine_at:'❌', mine_ap:'💣', fighter:'✈️', attacker:'🛩️', zeppelin:'🎈' };
+return m[c.sub] || '⚔️';
+}
+function makeCardEl(c, extraClass, onClick) {
+const el = document.createElement('div');
+el.className = 'card-item ' + (extraClass || '');
+const cost = document.createElement('div'); cost.className = 'card-cost'; cost.textContent = c.cost; el.appendChild(cost);
+if (c.targets) { const tgt = document.createElement('div'); tgt.className = 'card-targets'; tgt.textContent = c.targets; el.appendChild(tgt); }
+const art = document.createElement('div'); art.className = 'card-art'; art.textContent = getIcon(c); el.appendChild(art);
+const nm = document.createElement('div'); nm.className = 'card-name'; nm.textContent = c.name; el.appendChild(nm);
+if (c.role) { const rl = document.createElement('div'); rl.className = 'card-role'; rl.textContent = c.role; el.appendChild(rl); }
+el.onclick = onClick;
+return el;
 }
 let deck = ['inf_rifle','inf_storm','tnk_mkv','art_75_mob','pto_37_stat','def_pvo_stat','def_mine_at','air_fokker'];
 let currentFilter = 'all';
@@ -240,36 +199,34 @@ function renderDeck() {
 const slots = document.getElementById('deck-slots'); slots.innerHTML = '';
 for (let i=0; i<8; i++) {
 if (deck[i]) {
-const c = CARDS.find(x => x.id === deck[i]), el = document.createElement('div');
-el.className = 'card-item in-deck';
-el.innerHTML = ''+c.cost+''+getCardSVG(c)+''+c.name+'';
-el.onclick = () => { deck.splice(i,1); renderDeck(); renderGrid(); };
-slots.appendChild(el);
+const c = CARDS.find(x => x.id === deck[i]);
+slots.appendChild(makeCardEl(c, 'in-deck', () => { deck.splice(i,1); renderDeck(); renderGrid(); }));
 } else {
-const empty = document.createElement('div'); empty.className = 'empty-slot'; empty.innerText = 'Пусто'; slots.appendChild(empty);
+const empty = document.createElement('div'); empty.className = 'empty-slot'; empty.textContent = 'Пусто'; slots.appendChild(empty);
 }
 }
-document.getElementById('deck-count').innerText = deck.length;
+document.getElementById('deck-count').textContent = deck.length;
 const btn = document.getElementById('btn-battle');
-btn.disabled = deck.length !== 8; btn.innerText = 'В БОЙ ('+deck.length+'/8)';
+btn.disabled = deck.length !== 8; btn.textContent = 'В БОЙ (' + deck.length + '/8)';
 }
-function clearDeck() { deck = new Array(); renderDeck(); renderGrid(); }
+function clearDeck() { deck = []; renderDeck(); renderGrid(); }
 function autoDeck() { deck = [...CARDS].sort(()=>Math.random()-0.5).slice(0,8).map(c=>c.id); renderDeck(); renderGrid(); }
 function setFilter(cat, btn) { currentFilter = cat; document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderGrid(); }
 function renderGrid() {
 const grid = document.getElementById('card-grid'); grid.innerHTML = '';
 CARDS.filter(c => currentFilter==='all' || c.cat===currentFilter).forEach(c => {
-const inDeck = deck.includes(c.id), el = document.createElement('div');
-el.className = 'card-item' + (inDeck ? ' in-deck' : '');
-el.innerHTML = ''+c.cost+''+c.targets+''+getCardSVG(c)+''+c.name+''+c.role+'';
-el.onclick = () => { if (inDeck) deck = deck.filter(id=>id!==c.id); else if (deck.length<8) deck.push(c.id); renderDeck(); renderGrid(); };
-grid.appendChild(el);
+const inDeck = deck.includes(c.id);
+grid.appendChild(makeCardEl(c, inDeck ? 'in-deck' : '', () => {
+if (inDeck) deck = deck.filter(id=>id!==c.id);
+else if (deck.length<8) deck.push(c.id);
+renderDeck(); renderGrid();
+}));
 });
 }
 renderDeck(); renderGrid();
 let scene, camera, renderer, raycaster, mouse, groundPlane, rangeCircle, weatherParticles;
-let entities = new Array(), smokeClouds = new Array(), battleActive = false, supply = 5.0, enemySupply = 5.0, timeLeft = 300;
-let hand = new Array(), nextCard = null, selectedHandIdx = -1, camX = 0, camZoom = 58, keys = {};
+let entities = [], smokeClouds = [], battleActive = false, supply = 5.0, enemySupply = 5.0, timeLeft = 300;
+let hand = [], nextCard = null, selectedHandIdx = -1, camX = 0, camZoom = 58, keys = {};
 const FIELD_W = 110, FIELD_L = 90;
 function init3D() {
 const wrap = document.getElementById('canvas-wrap'); wrap.innerHTML = '';
@@ -321,7 +278,7 @@ document.getElementById('end-modal').style.display='none';
 init3D();
 const w = document.getElementById('set-weather').value;
 const names = {clear:'Ясно',rain:'Ливень',fog:'Туман',snow:'Снег'};
-document.getElementById('weather-hud').innerText = 'Погода: ' + names[w];
+document.getElementById('weather-hud').textContent = 'Погода: ' + names[w];
 if (w==='fog') scene.fog.density=0.014; else if (w==='rain') scene.fog.density=0.01; else if (w==='snow') { scene.fog.density=0.009; groundPlane.material.color.setHex(0x6e7370); }
 if (w!=='clear') {
 const pos = new Float32Array(2700);
@@ -330,7 +287,7 @@ const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE
 weatherParticles = new THREE.Points(pGeo, new THREE.PointsMaterial({color:w==='snow'?0xffffff:0x8ea4b8, size:w==='snow'?0.45:0.25, transparent:true, opacity:0.7}));
 scene.add(weatherParticles);
 }
-entities = new Array(); smokeClouds = new Array(); supply=5.0; enemySupply=5.0; timeLeft=300; battleActive=true;
+entities=[]; smokeClouds=[]; supply=5.0; enemySupply=5.0; timeLeft=300; battleActive=true;
 const sh = [...deck].sort(()=>Math.random()-0.5); hand = sh.slice(0,4); nextCard = sh[4]; selectedHandIdx = -1; renderHand();
 const tw = (hp,dmg,r,rof)=>({sub:'bunker_mg',cat:'defense',hp,dmg,range:r,speed:0,rof,count:1});
 const dot = {sub:'bunker_mg',cat:'defense',hp:2400,dmg:32,range:28,speed:0,rof:0.25,count:1};
@@ -341,17 +298,16 @@ lastTime = performance.now(); requestAnimationFrame(gameLoop);
 function renderHand() {
 const wrap = document.getElementById('hand-cards'); wrap.innerHTML = '';
 hand.forEach((id,idx) => {
-const c = CARDS.find(x=>x.id===id), el = document.createElement('div');
-el.className = 'hand-card'+(selectedHandIdx===idx?' selected':'')+(supply<c.cost?' disabled':'');
-el.innerHTML = ''+c.cost+''+getCardSVG(c)+''+c.name+'';
-el.onclick = () => { if (supply<c.cost) return; selectedHandIdx = selectedHandIdx===idx?-1:idx; rangeCircle.visible=false; renderHand(); };
+const c = CARDS.find(x=>x.id===id);
+const el = makeCardEl(c, 'hand-card'+(selectedHandIdx===idx?' selected':'')+(supply<c.cost?' disabled':''), () => {
+if (supply<c.cost) return;
+selectedHandIdx = selectedHandIdx===idx?-1:idx; rangeCircle.visible=false; renderHand();
+});
 wrap.appendChild(el);
 });
 if (nextCard) {
 const nc = CARDS.find(x=>x.id===nextCard), box = document.createElement('div');
-box.className = 'next-card-box'; box.innerHTML = 'След:
-'+nc.name.split(' ')[0]+'
-('+nc.cost+')';
+box.className = 'next-card-box'; box.textContent = 'След: ' + nc.name.split(' ')[0] + ' (' + nc.cost + ')';
 wrap.appendChild(box);
 }
 }
@@ -415,16 +371,15 @@ return !t.isAir;
 function gameLoop(now) {
 if (!battleActive) return;
 const dt = Math.min(0.05,(now-lastTime)/1000); lastTime = now;
-if (keys['KeyA']||keys['ArrowLeft']) camX = Math.max(-36,camX-38dt);
-if (keys['KeyD']||keys['ArrowRight']) camX = Math.min(36,camX+38dt);
+if (keys['KeyA']||keys['ArrowLeft']) camX = Math.max(-36,camX-38dt); if (keys['KeyD']||keys['ArrowRight']) camX = Math.min(36,camX+38dt);
 camera.position.set(camX,camZoom,camZoom+6); camera.lookAt(camX,0,6);
 timeLeft -= dt; const dbl = timeLeft<=180;
 document.getElementById('double-badge').style.display = dbl?'inline-block':'none';
 const rate = dbl?0.85:0.425;
 supply = Math.min(10,supply+ratedt); enemySupply = Math.min(10,enemySupply+ratedt);
 const m = Math.max(0,Math.floor(timeLeft/60)), sec = Math.max(0,Math.floor(timeLeft%60));
-document.getElementById('battle-timer').innerText = String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
-document.getElementById('supply-text').innerText = supply.toFixed(1)+' / 10';
+document.getElementById('battle-timer').textContent = String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+document.getElementById('supply-text').textContent = supply.toFixed(1)+' / 10';
 document.getElementById('supply-fill').style.width = (supply10)+'%';
 document.querySelectorAll('.hand-card').forEach((el,i)=>{ const c=CARDS.find(x=>x.id===hand[i]); if(c) el.classList.toggle('disabled',supply<c.cost); });
 updateAI(dt);
@@ -470,13 +425,13 @@ e.mesh.position.x += Math.sin(ang)e.speeddt; e.mesh.position.z += Math.cos(ang)e
 }
 const at = entities.filter(e=>e.team==='ally'&&(e.isTower==='hq'||e.isTower==='flank'));
 const et = entities.filter(e=>e.team==='enemy'&&(e.isTower==='hq'||e.isTower==='flank'));
-document.getElementById('ally-towers').innerText=at.length; document.getElementById('enemy-towers').innerText=et.length;
+document.getElementById('ally-towers').textContent=at.length; document.getElementById('enemy-towers').textContent=et.length;
 const ahq = entities.find(e=>e.team==='ally'&&e.isTower==='hq'), ehq = entities.find(e=>e.team==='enemy'&&e.isTower==='hq');
 if (!ehq||!ahq||timeLeft<=0) {
 battleActive=false; document.getElementById('end-modal').style.display='flex';
 const win = !ehq||(ahq&&at.length>et.length);
-document.getElementById('end-title').innerText = win?'ПОБЕДА!':'ПОРАЖЕНИЕ';
-document.getElementById('end-desc').innerText = win?'Вражеская оборона прорвана.':'Ваши позиции захвачены.';
+document.getElementById('end-title').textContent = win?'ПОБЕДА!':'ПОРАЖЕНИЕ';
+document.getElementById('end-desc').textContent = win?'Вражеская оборона прорвана.':'Ваши позиции захвачены.';
 }
 renderer.render(scene,camera); requestAnimationFrame(gameLoop);
 }
