@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1918: Frontline Clash 3D</title>
+<script src="https://cloudflare.com"></script>
+<style>
+  :root {
+    --bg: #141614;
+    --panel: #1e211d;
+    --panel2: #282c26;
+    --border: #3e453b;
+    --accent: #c89d54;
+    --text: #e6e4dd;
+    --muted: #989b92;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; user-select: none; }
+  body { background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+
+  #gear-btn {
+    position: fixed; top: 12px; right: 12px; z-index: 1000;
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--panel2); border: 1px solid var(--border);
+    color: var(--text); font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s, background 0.2s;
+  }
+  #gear-btn:hover { background: #363b33; transform: rotate(30deg); }
+
+  #settings-modal {
+    position: fixed; top: 58px; right: 12px; z-index: 999;
+    width: 260px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+  }
+  #settings-modal h4 { color: var(--accent); margin-bottom: 10px; font-size: 14px; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+  .set-row { margin-bottom: 10px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  .set-row select, .set-row input { background: var(--panel2); color: var(--text); border: 1px solid var(--border); padding: 3px 6px; border-radius: 4px; }
+
+  #menu-screen {
+    position: fixed; inset: 0; z-index: 500;
+    background: radial-gradient(circle at top, #252922 0%, #111310 100%);
+    display: flex; flex-direction: column; padding: 16px; gap: 12px;
+  }
+  .menu-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-right: 48px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+  }
+  .menu-title h1 { font-size: 22px; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; }
+  .menu-title p { font-size: 12px; color: var(--muted); }
+  #btn-battle {
+    background: linear-gradient(180deg, #d4a656 0%, #9e742d 100%);
+    color: #14120e; font-weight: 800; font-size: 16px; border: none;
+    padding: 10px 32px; border-radius: 6px; cursor: pointer; letter-spacing: 1px;
+    box-shadow: 0 4px 15px rgba(200,157,84,0.3); transition: transform 0.1s;
+  }
+  #btn-battle:hover:not(:disabled) { transform: scale(1.03); }
+  #btn-battle:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .deck-bar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .deck-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .deck-actions button {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; margin-left: 6px;
+  }
+  .deck-actions button:hover { border-color: var(--accent); }
+  #deck-slots {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; min-height: 92px;
+  }
+  .empty-slot {
+    border: 1px dashed var(--border); border-radius: 6px; display: flex;
+    align-items: center; justify-content: center; color: var(--muted); font-size: 11px;
+  }
+
+  .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-btn {
+    background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+    padding: 5px 12px; border-radius: 4px; font-size: 12px; cursor: pointer;
+  }
+  .filter-btn.active { background: var(--accent); color: #14120e; font-weight: bold; border-color: var(--accent); }
+
+  #card-grid {
+    flex: 1; overflow-y: auto; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 8px; padding-right: 4px; align-content: start;
+  }
+
+  .card-item {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px; cursor: pointer; position: relative; display: flex; flex-direction: column;
+    transition: transform 0.1s, border-color 0.1s;
+  }
+  .card-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .card-item.in-deck { border-color: #4caf50; background: #212e22; }
+  .card-cost {
+    position: absolute; top: 4px; left: 4px; width: 22px; height: 22px;
+    background: #2b6cb0; color: #fff; font-weight: bold; font-size: 12px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    border: 1px solid #90cdf4; z-index: 2;
+  }
+  .card-targets {
+    position: absolute; top: 4px; right: 4px; font-size: 10px;
+    background: rgba(0,0,0,0.65); padding: 2px 4px; border-radius: 3px; color: #ddd;
+  }
+  .card-art {
+    height: 46px; background: #191c18; border-radius: 4px; margin-bottom: 5px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-name { font-size: 11px; font-weight: bold; color: var(--text); line-height: 1.2; margin-bottom: 2px; }
+  .card-role { font-size: 10px; color: var(--accent); }
+
+  #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
+
+  #battle-ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: none; flex-direction: column; justify-content: space-between; }
+  #hud-top {
+    display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 10px 55px 10px 10px; background: linear-gradient(180deg, rgba(15,17,15,0.9) 0%, transparent 100%);
+  }
+  .hud-box {
+    background: rgba(25,28,24,0.88); border: 1px solid var(--border);
+    padding: 5px 14px; border-radius: 6px; font-size: 13px; font-weight: bold;
+  }
+  #double-badge {
+    background: #b7791f; color: #fff; padding: 2px 7px; border-radius: 4px;
+    font-size: 11px; display: none; margin-left: 6px; animation: pulse 1s infinite;
+  }
+  @keyframes pulse { 50% { opacity: 0.6; } }
+
+  #hud-bottom {
+    pointer-events: auto; background: linear-gradient(0deg, rgba(15,17,15,0.96) 65%, transparent 100%);
+    padding: 10px 16px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .camera-hint { font-size: 11px; color: var(--muted); text-align: center; }
+  .supply-wrap { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 10px; }
+  .supply-bar-bg { flex: 1; height: 14px; background: #1c201c; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+  #supply-fill { height: 100%; width: 50%; background: linear-gradient(90deg, #2b6cb0, #4299e1); transition: width 0.1s; }
+  #supply-text { font-weight: bold; font-size: 14px; color: #63b3ed; min-width: 65px; }
+
+  #hand-cards { display: flex; gap: 10px; align-items: flex-end; }
+  .hand-card {
+    width: 115px; background: var(--panel2); border: 2px solid var(--border);
+    border-radius: 6px; padding: 6px; cursor: pointer; position: relative;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .hand-card.selected { border-color: var(--accent); transform: translateY(-10px); box-shadow: 0 6px 16px rgba(200,157,84,0.4); }
+  .hand-card.disabled { opacity: 0.45; cursor: not-allowed; }
+  .next-card-box {
+    width: 72px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px; text-align: center; font-size: 10px; color: var(--muted);
+  }
+
+  #end-modal {
+    position: fixed; inset: 0; z-index: 800; background: rgba(0,0,0,0.82);
+    display: none; align-items: center; justify-content: center;
+  }
+  .end-box {
+    background: var(--panel); border: 2px solid var(--accent); border-radius: 10px;
+    padding: 28px 40px; text-align: center;
+  }
+  .end-box h2 { font-size: 26px; margin-bottom: 10px; color: var(--accent); }
+  .end-box button {
+    margin-top: 16px; background: var(--accent); color: #111; border: none;
+    padding: 10px 24px; font-weight: bold; border-radius: 6px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<button id="gear-btn" title="Настройки">&#9881;</button>
+<div id="settings-modal">
+  <h4>Настройки боя</h4>
+  <div class="set-row">
+    <span>Погода:</span>
+    <select id="set-weather">
+      <option value="clear">Ясно</option>
+      <option value="rain">Ливень</option>
+      <option value="fog">Густой туман</option>
+      <option value="snow">Снегопад</option>
+    </select>
+  </div>
+  <div class="set-row">
+    <span>Сложность ИИ:</span>
+    <select id="set-ai">
+      <option value="normal">Обычный</option>
+      <option value="hard" selected>Тактик (контр-игра)</option>
+    </select>
+  </div>
+  <div class="set-row">
+    <span>Звук выстрелов:</span>
+    <input type="checkbox" id="set-sound" checked>
+  </div>
+</div>
+
+<div id="menu-screen">
+  <div class="menu-header">
+    <div class="menu-title">
+      <h1>1918: Frontline Clash 3D</h1>
+      <p>Тактический симулятор ПМВ • Широкий 3D-фронт • 60 исторических карт</p>
+    </div>
+    <button id="btn-battle" onclick="startBattle()">В БОЙ (8/8)</button>
+  </div>
+
+  <div class="deck-bar">
+    <div class="deck-top">
+      <span>Ваша боевая колода (<b id="deck-count">8</b>/8) — кликните по карте, чтобы убрать или добавить:</span>
+      <div class="deck-actions">
+        <button onclick="clearDeck()">Очистить всё</button>
+        <button onclick="autoDeck()">Автосбор</button>
+      </div>
+    </div>
+    <div id="deck-slots"></div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="setFilter('all', this)">Все (60)</button>
+    <button class="filter-btn" onclick="setFilter('infantry', this)">Пехота</button>
+    <button class="filter-btn" onclick="setFilter('armor', this)">Бронетехника</button>
